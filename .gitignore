@@ -1,0 +1,26 @@
+# Go build and test outputs
+bin/
+/deposit-watcher/deposit-watcher
+/dex-aggregator/dex-aggregator
+*.test
+*.exe
+*.prof
+coverage.out
+coverage.html
+cover.out
+
+# Local environment and private keys
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+keystore/
+
+# Logs, editors and macOS
+*.log
+.idea/
+.vscode/
+.DS_Store

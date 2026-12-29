@@ -1,0 +1,29 @@
+{
+  "owner": "Miles0626",
+  "track": "backend",
+  "projects": [
+    {
+      "id": "deposit-watcher",
+      "article": "m01-9",
+      "summary": "计划监听 ERC-20 充值事件，处理链重组并实现幂等入账。",
+      "status": "bootstrap",
+      "stack": ["Go"],
+      "demo": "make demo",
+      "metrics": {},
+      "extension": "计划支持多链与按链配置确认数",
+      "writeup": "deposit-watcher/README.md"
+    },
+    {
+      "id": "dex-aggregator",
+      "article": "m10-7",
+      "articles": ["m10-7", "m10-8"],
+      "summary": "计划聚合 DEX 报价，比较多跳和拆单路径的净输出。",
+      "status": "bootstrap",
+      "stack": ["Go"],
+      "demo": "make demo",
+      "metrics": {},
+      "extension": "计划展示候选路径的 Gas 成本和报价有效期",
+      "writeup": "dex-aggregator/README.md"
+    }
+  ]
+}
