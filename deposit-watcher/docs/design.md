@@ -87,13 +87,15 @@ Deposit Watcher 是一个基于 Go 的链上充值监听与入账服务，负责
 | --- | --- | --- |
 | `AddressBook.Loop` | 每 5 秒 | 从主库增量刷新共享地址簿 |
 | `Scanner.Run` | 按高度串行调用 `Scanner.Step()` | 检测重组、识别充值、保存区块，再同步推进确认与入账 |
-| Outbox Relay | 循环调用 `Relay.Once()`，空闲或失败后等待 1 秒 | 将已提交的 Outbox 事件投递至 Kafka |
+| Outbox Relay | 单 Relay 按 ID 升序逐条投递，空闲或失败后等待 1 秒 | 将已提交的 Outbox 事件投递至 Kafka |
 
 HTTP 请求由 `net/http` 并发处理。地址绑定提交后，API 同步更新共享地址簿，成功后才返回地址。扫描与补扫共用这份地址簿。
 
 `Scanner.Step()` 每次最多处理一个新区块。`Store.SaveBlock` 提交区块、待确认充值和主游标后，扫描器同步调用 `Store.ConfirmUpTo` 推进确认与入账，无需独立的确认协程。
 
-Reconciler 每日通过备用 RPC 核对链上记录与账本。运维核实漏单后可发起历史区块补扫。Rescan Worker 使用独立游标，仅补充缺失的待确认记录，后续由扫描器统一确认入账。
+每轮确认限制处理条数和总耗时，并为单次 RPC 调用设置超时。单笔核验失败时保留 `pending`，延后重试并继续处理其他记录。达到条数或时间上限后返回扫描循环。即使没有新区块，也定期核验主链并推进确认，覆盖 T2 失败和历史补扫新增的记录。
+
+Reconciler 每日通过备用 RPC 核对链上记录与账本。运维核实漏单后可发起历史区块补扫。Rescan Worker 使用独立游标，仅补充缺失的待确认记录，后续由扫描器统一确认入账。补扫和回滚通过[区块行锁](database.md#5-事务边界)协调。
 
 ### 4.2 一笔 USDT 充值的完整调用链
 
@@ -118,18 +120,18 @@ sequenceDiagram
 
     rect rgb(230, 240, 255)
         Note over SC,DB: T1 发现充值
-        SC->>DB: 保存区块、登记 pending、更新扫描游标
+        SC->>DB: 保存区块、待确认充值及确认条件，推进主游标
         DB-->>SC: 提交成功
     end
 
-    loop 每次保存新区块后，直到满足金额对应的确认策略
+    loop 保存新区块后或定时重试，直到满足登记时的确认条件
         SC->>SC: 同步调用 Store.ConfirmUpTo(ctx, head)
         SC->>DB: 查询达到确认要求的待确认记录
         DB-->>SC: 返回符合条件的记录
     end
     SC->>CH: 通过备用 RPC 查询高度 h 的区块哈希
     CH-->>SC: 返回当前主链区块哈希
-    SC->>SC: 核对哈希与登记记录一致
+    SC->>SC: 核对原区块哈希，按需验证最终确定链归属
 
     rect rgb(225, 245, 230)
         Note over SC,DB: T2 原子入账
@@ -140,7 +142,7 @@ sequenceDiagram
     end
 ```
 
-若区块哈希不一致，扫描器暂停该笔充值的入账，等待重新核验。T2 中任一步失败，整笔事务回滚。
+T1 保存最低确认数 `required_conf` 和最终确定要求 `require_finalized`。只有满足这两项条件且原区块哈希核验通过，才能执行 T2。T2 中任一步失败，仅回滚本次入账，保留 T1 已提交的记录和主游标。
 
 #### 4.2.2 事件投递与余额更新
 
@@ -153,14 +155,14 @@ sequenceDiagram
     participant K as Kafka
     participant AC as 账户服务
 
-    RL->>DB: 使用 FOR UPDATE SKIP LOCKED 领取待发送事件
+    RL->>DB: 按 id 升序读取未发送事件
     DB-->>RL: 返回 deposit.credited
     RL->>K: 发布至 deposit.events
     par 记录投递结果
         K-->>RL: ACK 确认接收
         rect rgb(255, 243, 220)
             Note over DB,RL: T3 标记投递成功
-            RL->>DB: 更新 Kafka 投递记录的 sent_at
+            RL->>DB: 更新当前事件的 sent_at，提交后再发送下一条
         end
     and 更新可用余额
         K-->>AC: 投递 deposit.credited
@@ -173,7 +175,7 @@ sequenceDiagram
     end
 ```
 
-Kafka 的 ACK 只确认消息已被接收。T3 和账户服务消费消息没有固定先后顺序。若 Relay 在收到 ACK 后、写入 `sent_at` 前宕机，恢复后可能再次投递。账户服务通过去重保证这笔充值只增加一次余额。
+发送失败、ACK 不确定或投递标记未提交时，Relay 停止后续发送，按[投递约定](api.md#34-消息投递与消费约定)重试。Kafka 的 ACK 只确认消息已被接收。T3 和账户服务消费消息没有固定先后顺序。若 Relay 在收到 ACK 后、写入 `sent_at` 前宕机，恢复后可能再次投递。账户服务通过去重保证这笔充值只增加一次余额。
 
 ### 4.3 充值记录状态机
 
@@ -204,7 +206,7 @@ stateDiagram-v2
 **流转规则**
 
 - **核验异常**：RPC 超时或节点返回的哈希不一致时，暂停入账并重新核验。只有确认原区块已脱离主链后，才执行孤立或撤销操作。
-- **重新打包**：同一笔交易进入新区块时，保留旧记录，用新的 `deposit_id` 创建 `pending` 记录，按新区块重新计算确认数。
+- **重新打包**：先按链和旧区块哈希使旧记录失效，待回滚事务提交后再扫描新分支。同一交易重新打包时 `log_index` 可能变化，使用新的 `deposit_id` 登记实际匹配的充值，按新区块重新计算确认数。
 - **幂等冲正**：状态变更、冲正流水和撤销事件在同一事务中提交。重复处理同一次重组时，不得重复扣减余额。
 
 ## 5. 技术选型与理由

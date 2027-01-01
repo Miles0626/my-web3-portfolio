@@ -108,20 +108,24 @@
 <text x="955" y="432.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">BIGINT</text>
 <text x="611" y="471.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">from_addr</text>
 <text x="955" y="469.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">BYTEA</text>
+<text x="571" y="506.6" text-anchor="start" fill="#177258" font-family="Arial, PingFang SC, sans-serif" font-size="16">FK</text>
 <text x="611" y="508.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">to_addr</text>
 <text x="955" y="506.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">BYTEA</text>
 <text x="611" y="545.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">amount</text>
 <text x="955" y="543.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">NUMERIC(78,0)</text>
+<text x="571" y="580.6" text-anchor="start" fill="#177258" font-family="Arial, PingFang SC, sans-serif" font-size="16">FK</text>
 <text x="611" y="582.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">user_id</text>
 <text x="955" y="580.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">BIGINT</text>
 <text x="611" y="619.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">required_conf</text>
 <text x="955" y="617.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">INT</text>
-<text x="611" y="656.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">status</text>
-<text x="955" y="654.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">TEXT</text>
-<text x="611" y="693.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">detected_at</text>
-<text x="955" y="691.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">TIMESTAMPTZ</text>
-<text x="611" y="730.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">credited_at</text>
+<text x="611" y="656.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">require_finalized</text>
+<text x="955" y="654.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">BOOLEAN</text>
+<text x="611" y="693.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">status</text>
+<text x="955" y="691.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">TEXT</text>
+<text x="611" y="730.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">detected_at</text>
 <text x="955" y="728.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">TIMESTAMPTZ</text>
+<text x="611" y="767.0" text-anchor="start" fill="#24364b" font-family="Arial, PingFang SC, sans-serif" font-size="20">credited_at</text>
+<text x="955" y="765.95" text-anchor="end" fill="#496076" font-family="Arial, PingFang SC, sans-serif" font-size="17">TIMESTAMPTZ</text>
 <path d="M576 790L954 790" stroke="#177258" stroke-width="2" stroke-dasharray="none"/>
 <text x="578" y="813.95" text-anchor="start" fill="#177258" font-family="Arial, PingFang SC, sans-serif" font-size="17">部分唯一索引  (chain_id, tx_hash, log_index)</text>
 <text x="578" y="841.95" text-anchor="start" fill="#177258" font-family="Arial, PingFang SC, sans-serif" font-size="17">仅约束 pending、credited 两种状态</text>
@@ -197,9 +201,9 @@
 <path d="M1102 846L1480 846" stroke="#a45418" stroke-width="2" stroke-dasharray="none"/>
 <text x="1104" y="869.95" text-anchor="start" fill="#a45418" font-family="Arial, PingFang SC, sans-serif" font-size="17">payload 携带 deposit_id、token_id</text>
 <text x="1104" y="897.95" text-anchor="start" fill="#a45418" font-family="Arial, PingFang SC, sans-serif" font-size="17">sent_at 记录 Kafka 投递成功时间</text>
-<path d="M450 340L554 340" stroke="#526581" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="502" y="322.95" text-anchor="middle" fill="#526581" font-family="Chalkboard SE, Comic Sans MS, PingFang SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400">收款地址</text>
-<text x="468" y="366.6" text-anchor="start" fill="#526581" font-family="Arial, PingFang SC, sans-serif" font-size="16">1 → 0..N</text>
+<path d="M450 340L554 340" stroke="#177258" stroke-width="2" stroke-dasharray="none"/>
+<text x="502" y="322.95" text-anchor="middle" fill="#177258" font-family="Chalkboard SE, Comic Sans MS, PingFang SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400">收款地址</text>
+<text x="468" y="366.6" text-anchor="start" fill="#177258" font-family="Arial, PingFang SC, sans-serif" font-size="16">1 → 0..N</text>
 <path d="M450 629L554 629" stroke="#177258" stroke-width="2" stroke-dasharray="none"/>
 <text x="502" y="611.95" text-anchor="middle" fill="#177258" font-family="Chalkboard SE, Comic Sans MS, PingFang SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400">链与资产</text>
 <text x="468" y="655.6" text-anchor="start" fill="#177258" font-family="Arial, PingFang SC, sans-serif" font-size="16">1 → 0..N</text>
