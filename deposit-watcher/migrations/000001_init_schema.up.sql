@@ -10,6 +10,7 @@ CREATE TABLE deposit_addresses (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (chain_id, address),
     UNIQUE (chain_id, derive_index),
+    CONSTRAINT uq_addr_binding UNIQUE (chain_id, address, user_id),
     CHECK ((user_id IS NULL) = (assigned_at IS NULL))
 );
 
@@ -64,7 +65,7 @@ CREATE TABLE cursors (
 );
 
 COMMENT ON TABLE cursors IS '扫描、补扫和对账各自的连续提交检查点';
-COMMENT ON COLUMN cursors.name IS 'scanner、reconciler 或 rescan:{from_block}:{to_block}:{request_id}';
+COMMENT ON COLUMN cursors.name IS 'scanner、reconciler 或 rescan:{from_block}:{to_block}:{idempotency_key}';
 
 -- 区块回滚后仍需保留失效充值，因此不引用 blocks。
 CREATE TABLE deposits (
@@ -80,11 +81,14 @@ CREATE TABLE deposits (
     amount        NUMERIC(78,0) NOT NULL CHECK (amount > 0 AND amount <> 'NaN'),
     user_id       BIGINT NOT NULL,
     required_conf INT NOT NULL CHECK (required_conf > 0),
+    require_finalized BOOLEAN NOT NULL,
     status        TEXT NOT NULL DEFAULT 'pending'
                   CHECK (status IN ('pending', 'credited', 'orphaned', 'reverted')),
     detected_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     credited_at   TIMESTAMPTZ,
     CHECK ((status IN ('credited', 'reverted')) = (credited_at IS NOT NULL)),
+    CONSTRAINT fk_deposit_binding FOREIGN KEY (chain_id, to_addr, user_id)
+        REFERENCES deposit_addresses (chain_id, address, user_id),
     CONSTRAINT fk_deposit_asset FOREIGN KEY (chain_id, token_id)
         REFERENCES tokens (chain_id, id),
     CONSTRAINT uq_deposit_owner UNIQUE (id, token_id, user_id)
@@ -92,6 +96,8 @@ CREATE TABLE deposits (
 
 CREATE UNIQUE INDEX uq_deposit_live ON deposits (chain_id, tx_hash, log_index)
     WHERE status IN ('pending', 'credited');
+CREATE INDEX idx_deposit_tx ON deposits (chain_id, tx_hash);
+CREATE INDEX idx_deposit_block ON deposits (chain_id, block_hash);
 CREATE INDEX idx_deposit_pending ON deposits (chain_id, block_number)
     WHERE status = 'pending';
 CREATE INDEX idx_deposit_user ON deposits (user_id, detected_at DESC, id DESC);
@@ -99,6 +105,7 @@ CREATE INDEX idx_deposit_user ON deposits (user_id, detected_at DESC, id DESC);
 COMMENT ON TABLE deposits IS '充值记录，保留因链重组失效的历史记录';
 COMMENT ON COLUMN deposits.log_index IS '原生 ETH 直接转账为 -1，ERC-20 使用链上日志索引';
 COMMENT ON COLUMN deposits.required_conf IS '发现充值时确定的最低确认数';
+COMMENT ON COLUMN deposits.require_finalized IS '登记时确定的确认条件，为真时须等待充值所在区块最终确定';
 COMMENT ON COLUMN deposits.credited_at IS '首次入账时间，冲正后保留';
 
 CREATE TABLE ledger_entries (
