@@ -2,11 +2,13 @@
 
 ## 1. 项目目标
 
-计划监听 ERC-20 充值事件，处理链重组并防止重复入账。当前用 Hello World 验证本地开发与测试流程。
+计划识别 Ethereum 上的 ETH 直接转账和 ERC-20 充值事件，处理链重组并防止重复入账。当前用 Hello World 验证本地开发与测试流程。
 
 ## 2. 架构图
 
 `main.go` → `fmt.Println` → 终端输出
+
+目标架构见[系统概要](docs/design.md)，开发进度见[里程碑计划](docs/roadmap.md)。各模块的职责与实施顺序见[模块清单](docs/design.md#61-模块详细设计)。另见[数据库](docs/database.md)、[接口](docs/api.md)和[安全设计](docs/security.md)。
 
 ## 3. 快速开始
 
